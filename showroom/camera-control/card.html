@@ -1,91 +1,158 @@
----
-name: Camera control
-description: >-
-  The live camera picture is the joystick. Press the top, bottom, left or right part of
-  the picture to move the camera; keep pressing to keep moving. For pan/tilt cameras with
-  move buttons, for example Tapo.
-author: davidrot
-inputs:
-  camera:
-    name: Camera
-    selector:
-      entity:
-        domain: camera
-  up:
-    name: Move up button
-    selector:
-      entity:
-        domain: button
-  down:
-    name: Move down button
-    selector:
-      entity:
-        domain: button
-  left:
-    name: Move left button
-    selector:
-      entity:
-        domain: button
-  right:
-    name: Move right button
-    selector:
-      entity:
-        domain: button
----
-<style>
-  .cam {
-    position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #0c0f14;
-    border-radius: var(--ha-card-border-radius, 12px);
-    user-select: none; -webkit-user-select: none;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  .cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-  .offline { position: absolute; inset: 0; display: grid; place-items: center; color: #8793a3; font-size: 14px; }
+type: custom:html-action-card
+content: |
+  ---
+  name: Camera control
+  description: >-
+    The live camera picture is the joystick. Tap the middle for a big HD preview with the same joystick. Press the top, bottom, left or right part of
+    the picture to move the camera; keep pressing to keep moving. For pan/tilt cameras with
+    move buttons, for example Tapo.
+  author: davidrot
+  inputs:
+    camera:
+      name: Camera
+      selector:
+        entity:
+          domain: camera
+    camera_hd:
+      name: Camera for the big preview (HD)
+      selector:
+        entity:
+          domain: camera
+    up:
+      name: Move up button
+      selector:
+        entity:
+          domain: button
+    down:
+      name: Move down button
+      selector:
+        entity:
+          domain: button
+    left:
+      name: Move left button
+      selector:
+        entity:
+          domain: button
+    right:
+      name: Move right button
+      selector:
+        entity:
+          domain: button
+  ---
+  <style>
+    .cam {
+      position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #0c0f14;
+      border-radius: var(--ha-card-border-radius, 12px);
+      user-select: none; -webkit-user-select: none;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .offline { position: absolute; inset: 0; display: grid; place-items: center; color: #8793a3; font-size: 14px; }
 
-  /* the four touch zones */
-  .zone { position: absolute; padding: 0; cursor: pointer; background: none; border: 0; color: #fff; -webkit-tap-highlight-color: transparent; }
-  .up { top: 0; left: 0; right: 0; height: 30%; }
-  .down { bottom: 0; left: 0; right: 0; height: 30%; }
-  .left { top: 30%; bottom: 30%; left: 0; width: 50%; }
-  .right { top: 30%; bottom: 30%; right: 0; width: 50%; }
+    /* the four touch zones */
+    .zone { position: absolute; padding: 0; cursor: pointer; background: none; border: 0; color: #fff; -webkit-tap-highlight-color: transparent; }
+    .up { top: 0; left: 0; right: 0; height: 30%; }
+    .down { bottom: 0; left: 0; right: 0; height: 30%; }
+    .left { top: 30%; bottom: 30%; left: 0; width: 30%; }
+    .right { top: 30%; bottom: 30%; right: 0; width: 30%; }
+    .center { top: 30%; bottom: 30%; left: 30%; right: 30%; }
+    .center::after { display: none; }
+    .center:active { background: radial-gradient(circle, rgba(255, 255, 255, .22), transparent 70%); }
 
-  /* arrow hint at each edge, brighter while pressed */
-  .zone::after {
-    content: ""; position: absolute; width: 12px; height: 12px; opacity: .45;
-    border-top: 3px solid currentColor; border-left: 3px solid currentColor;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); transition: opacity .15s, transform .15s;
-  }
-  .up::after { top: 12px; left: calc(50% - 6px); transform: rotate(45deg); }
-  .down::after { bottom: 12px; left: calc(50% - 6px); transform: rotate(225deg); }
-  .left::after { left: 12px; top: calc(50% - 6px); transform: rotate(-45deg); }
-  .right::after { right: 12px; top: calc(50% - 6px); transform: rotate(135deg); }
-  .zone:hover::after { opacity: .8; }
-  .zone:active::after { opacity: 1; }
-  .up:active { background: linear-gradient(to bottom, rgba(255, 255, 255, .28), transparent); }
-  .down:active { background: linear-gradient(to top, rgba(255, 255, 255, .28), transparent); }
-  .left:active { background: linear-gradient(to right, rgba(255, 255, 255, .28), transparent 70%); }
-  .right:active { background: linear-gradient(to left, rgba(255, 255, 255, .28), transparent 70%); }
-  .zone.is-error { background: rgba(219, 68, 55, .35); }
+    /* arrow hint at each edge, brighter while pressed */
+    .zone::after {
+      content: ""; position: absolute; width: 12px; height: 12px; opacity: .45;
+      border-top: 3px solid currentColor; border-left: 3px solid currentColor;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); transition: opacity .15s, transform .15s;
+    }
+    .up::after { top: 12px; left: calc(50% - 6px); transform: rotate(45deg); }
+    .down::after { bottom: 12px; left: calc(50% - 6px); transform: rotate(225deg); }
+    .left::after { left: 12px; top: calc(50% - 6px); transform: rotate(-45deg); }
+    .right::after { right: 12px; top: calc(50% - 6px); transform: rotate(135deg); }
+    .zone:hover::after { opacity: .8; }
+    .zone:active::after { opacity: 1; }
+    .up:active { background: linear-gradient(to bottom, rgba(255, 255, 255, .28), transparent); }
+    .down:active { background: linear-gradient(to top, rgba(255, 255, 255, .28), transparent); }
+    .left:active { background: linear-gradient(to right, rgba(255, 255, 255, .28), transparent 70%); }
+    .right:active { background: linear-gradient(to left, rgba(255, 255, 255, .28), transparent 70%); }
+    .zone.is-error { background: rgba(219, 68, 55, .35); }
 
-  .label {
-    position: absolute; left: 10px; bottom: 9px; padding: 3px 8px; pointer-events: none;
-    color: #fff; font-size: 12px; background: rgba(0, 0, 0, .45); border-radius: 99px;
-  }
-</style>
+    .label {
+      position: absolute; left: 10px; bottom: 9px; padding: 3px 8px; pointer-events: none;
+      color: #fff; font-size: 12px; background: rgba(0, 0, 0, .45); border-radius: 99px;
+    }
 
-<div class="cam">
-  <!-- live stream -->
-  <img alt="" data-show-if="input.camera.state != unavailable"
-       src="/api/camera_proxy_stream/{{ input.camera }}?token={{ input.camera.attributes.access_token }}">
-  <!-- snapshot instead, refreshed every 2 seconds:
-  <img alt="" src="{{ input.camera.attributes.entity_picture }}&t={{ Math.floor(now() / 2000) }}">
-  -->
-  <div class="offline" data-show-if="input.camera.state == unavailable">Camera is offline</div>
+    /* big HD preview: own popup with the same joystick */
+    .pop { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(0, 0, 0, .88);
+           place-items: center; }
+    .pop.open { display: grid; }
+    .pop .stage { position: relative; overflow: hidden; width: min(96vw, calc(92vh * 16 / 9)); aspect-ratio: 16 / 9;
+                  background: #0c0f14; border-radius: 12px; }
+    .pop .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .close { position: absolute; top: 14px; right: 14px; z-index: 2; width: 40px; height: 40px; border: 0; border-radius: 50%;
+             background: rgba(255, 255, 255, .15); color: #fff; font-size: 22px; line-height: 40px; cursor: pointer; }
+    .close:hover { background: rgba(255, 255, 255, .3); }
+  </style>
 
-  <button class="zone up" aria-label="Move up" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.up }}"></button>
-  <button class="zone left" aria-label="Move left" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.left }}"></button>
-  <button class="zone right" aria-label="Move right" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.right }}"></button>
-  <button class="zone down" aria-label="Move down" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.down }}"></button>
+  <div class="cam">
+    <!-- live stream -->
+    <img alt="" data-show-if="input.camera.state != unavailable"
+         src="/api/camera_proxy_stream/{{ input.camera }}?token={{ input.camera.attributes.access_token }}">
+    <!-- snapshot instead, refreshed every 2 seconds:
+    <img alt="" src="{{ input.camera.attributes.entity_picture }}&t={{ Math.floor(now() / 2000) }}">
+    -->
+    <div class="offline" data-show-if="input.camera.state == unavailable">Camera is offline</div>
 
-  <div class="label">{{ input.camera.attributes.friendly_name }}</div>
-</div>
+    <button class="zone up" aria-label="Move up" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.up }}"></button>
+    <button class="zone left" aria-label="Move left" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.left }}"></button>
+    <button class="zone right" aria-label="Move right" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.right }}"></button>
+    <button class="zone center" id="open" aria-label="Big HD preview"></button>
+    <button class="zone down" aria-label="Move down" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.down }}"></button>
+
+    <div class="label">{{ input.camera.attributes.friendly_name }}</div>
+  </div>
+
+  <div class="pop" id="pop">
+    <button class="close" id="close" aria-label="Close">✕</button>
+    <div class="stage">
+      <img alt="" id="hd">
+      <button class="zone up" aria-label="Move up" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.up }}"></button>
+      <button class="zone left" aria-label="Move left" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.left }}"></button>
+      <button class="zone right" aria-label="Move right" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.right }}"></button>
+      <button class="zone down" aria-label="Move down" data-event="press" data-repeat="400" data-action="button.press" data-entity="{{ input.down }}"></button>
+      <div class="label">{{ input.camera_hd.attributes.friendly_name }}</div>
+    </div>
+  </div>
+
+  <script>
+    // the HD stream only runs while the popup is open
+    const pop = document.getElementById('pop');
+    const hd = document.getElementById('hd');
+    const open = () => {
+      const cam = card.input('camera_hd');
+      hd.src = `/api/camera_proxy_stream/${cam}?token=${card.attr(cam, 'access_token')}`;
+      pop.classList.add('open');
+    };
+    const close = () => {
+      pop.classList.remove('open');
+      hd.removeAttribute('src');
+    };
+    document.getElementById('open').addEventListener('click', open);
+    document.getElementById('close').addEventListener('click', close);
+    pop.addEventListener('click', (e) => { if (e.target === pop) close(); });
+    // keyboard while the popup is open: Escape closes, arrow keys move (holding repeats every 400 ms)
+    const keys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+    let last = 0;
+    window.addEventListener('keydown', (e) => {
+      if (!pop.classList.contains('open')) return;
+      if (e.key === 'Escape') { close(); return; }
+      const dir = keys[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      const t = Date.now();
+      if (t - last < 400) return;
+      last = t;
+      card.call('button', 'press', { entity_id: card.input(dir) });
+    });
+    card.cleanup(close);
+  </script>
